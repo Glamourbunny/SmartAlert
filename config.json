@@ -1,0 +1,25 @@
+{
+    "etf": {
+        "watch_list": ["510300", "159915", "512880"],
+        "price_alerts": {
+            "510300": {"high": 4.0, "low": 3.5},
+            "159915": {"high": 2.0, "low": 1.8}
+        }
+    },
+    "repo": {
+        "min_rate": 3.0,
+        "high_rate_season": ["季末", "年末"]
+    },
+    "cb": {
+        "remind_days_before": 3
+    },
+    "notification": {
+        "feishu_webhook": "",
+        "qq_webhook": ""
+    },
+    "check_interval": {
+        "etf": 60,
+        "repo": 300,
+        "cb": 3600
+    }
+}
