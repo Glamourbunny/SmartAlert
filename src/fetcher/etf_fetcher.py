@@ -2,7 +2,7 @@
 """
 ETF价格获取模块
 """
-import akshare as ak
+import requests
 import logging
 
 
@@ -17,6 +17,7 @@ class ETFFetcher:
             "512690": "消费ETF",
             "159995": "券商ETF"
         }
+        self.base_url = "https://push2.eastmoney.com/api/qt/ulist.np/get"
 
     def get_price(self, etf_code):
         """
@@ -29,30 +30,30 @@ class ETFFetcher:
             float: 当前价格，失败返回None
         """
         try:
-            # 使用akshare获取ETF实时行情
-            df = ak.fund_etf_hist_em(symbol=etf_code, period="daily", start_date="20240101", adjust="qfq")
-            if df is not None and not df.empty:
-                latest = df.iloc[-1]
-                price = float(latest["收盘"])
+            # 判断市场：1=上海，0=深圳
+            if etf_code.startswith("5") or etf_code.startswith("1"):
+                market = "1"  # 上海
+            else:
+                market = "0"  # 深圳
+
+            params = {
+                "fltt": 2,
+                "invt": 2,
+                "fields": "f1,f2,f3,f4,f12,f13,f14",
+                "secids": f"{market}.{etf_code}",
+            }
+
+            response = requests.get(self.base_url, params=params, timeout=10)
+            data = response.json()
+
+            if data.get("data") and data["data"].get("diff"):
+                price = float(data["data"]["diff"][0]["f2"])
                 logging.debug(f"ETF {etf_code} 最新价格: {price}")
                 return price
-        except Exception as e:
-            logging.warning(f"使用akshare获取{etf_code}失败，尝试备用方法: {e}")
-            return self._get_price_backup(etf_code)
 
-        return None
-
-    def _get_price_backup(self, etf_code):
-        """备用获取方式"""
-        try:
-            # 尝试使用东方财富ETF现货行情
-            df = ak.fund_etf_spot_em()
-            if df is not None:
-                etf_info = df[df["代码"] == etf_code]
-                if not etf_info.empty:
-                    return float(etf_info.iloc[0]["最新价"])
         except Exception as e:
-            logging.error(f"备用方法获取{etf_code}也失败: {e}")
+            logging.error(f"获取ETF {etf_code} 失败: {e}")
+
         return None
 
     def get_name(self, etf_code):
